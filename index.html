@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Science Flashcards: Module 1, Lesson 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Times New Roman Enforcement */
+        body {
+            font-family: "Times New Roman", Times, serif;
+            background-color: #f4f7f6; /* Soft Magoosh-style background */
+            color: #333333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Flashcard 3D Flip Mechanics */
+        .scene {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 600px;
+            height: 350px;
+            margin: 0 auto;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            position: relative;
+            cursor: pointer;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            background-color: #ffffff;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fdfdfd;
+            border-color: #cbd5e1;
+        }
+
+        /* Buttons & UI Enhancements */
+        .magoosh-btn {
+            font-family: "Times New Roman", Times, serif;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: bold;
+        }
+        
+        .magoosh-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-green { background-color: #38b2ac; color: white; }
+        .btn-green:hover { background-color: #319795; }
+        
+        .btn-red { background-color: #fc8181; color: white; }
+        .btn-red:hover { background-color: #f56565; }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e2e8f0;
+            border-radius: 9999px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #4c51bf;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm py-4 px-6 flex justify-between items-center z-10">
+        <div class="text-xl font-bold text-indigo-700">📚 Science Mastery</div>
+        <div id="timer-display" class="text-xl font-bold text-gray-700 bg-gray-100 px-4 py-1 rounded-full hidden">
+            ⏱️ 10:00
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- INTRO SCREEN -->
+        <div id="intro-screen" class="bg-white p-10 rounded-xl shadow-lg max-w-lg w-full text-center">
+            <h1 class="text-3xl font-bold mb-4 text-indigo-900">Module 1, Lesson 3 Flashcards</h1>
+            <p class="text-lg text-gray-600 mb-6">Review Theories, Laws, and Scientific Inquiry. You have <strong>10 minutes</strong> to master 30 concepts.</p>
+            
+            <input type="text" id="student-name" placeholder="Enter your full name" class="w-full p-3 border-2 border-gray-300 rounded text-lg mb-6 focus:outline-none focus:border-indigo-500" required>
+            
+            <p id="name-error" class="text-red-500 font-bold hidden mb-4">Please enter your name.</p>
+            
+            <button onclick="startFlashcards()" class="magoosh-btn bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-8 rounded text-xl w-full">
+                Start Session
+            </button>
+        </div>
+
+        <!-- FLASHCARD SCREEN -->
+        <div id="flashcard-screen" class="w-full max-w-2xl hidden flex-col items-center space-y-6">
+            
+            <!-- Progress Info -->
+            <div class="w-full max-w-lg px-4 flex justify-between items-center text-gray-600 font-bold mb-2">
+                <span id="card-counter">Card 1 of 30</span>
+                <span id="mastery-counter" class="text-green-600">Mastered: 0</span>
+            </div>
+            
+            <div class="w-full max-w-lg px-4 mb-4">
+                <div class="progress-bar-container">
+                    <div id="progress-fill" class="progress-bar"></div>
+                </div>
+            </div>
+
+            <!-- The Card -->
+            <div class="scene" onclick="flipCard()">
+                <div id="card-inner" class="card-inner">
+                    <div class="card-face text-2xl font-bold text-indigo-900 shadow-sm">
+                        <span id="card-front-text" class="mb-4">Loading...</span>
+                        <div class="text-sm text-gray-400 font-normal mt-6">(Click card to flip)</div>
+                    </div>
+                    <div class="card-back text-xl text-gray-800 shadow-sm overflow-y-auto">
+                        <span id="card-back-text">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons (Hidden until flipped) -->
+            <div id="action-buttons" class="flex gap-4 w-full max-w-lg opacity-0 transition-opacity duration-300 pointer-events-none mt-6">
+                <button onclick="markCard(false, event)" class="magoosh-btn btn-red flex-1 py-4 rounded-lg shadow">
+                    ❌ Still Learning
+                </button>
+                <button onclick="markCard(true, event)" class="magoosh-btn btn-green flex-1 py-4 rounded-lg shadow">
+                    ✅ I Knew This
+                </button>
+            </div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div id="result-screen" class="bg-white p-10 rounded-xl shadow-lg max-w-2xl w-full text-center hidden">
+            <h2 class="text-4xl font-bold mb-2 text-indigo-900">Session Complete!</h2>
+            <h3 class="text-2xl text-gray-700 mb-6">Great job, <span id="display-name" class="font-bold"></span>!</h3>
+            
+            <div class="flex justify-center gap-8 mb-8">
+                <div class="bg-green-50 p-6 rounded-lg border-2 border-green-200">
+                    <p class="text-lg text-green-800 font-bold">Mastered Concepts</p>
+                    <p id="mastered-score" class="text-5xl font-extrabold text-green-600">0</p>
+                </div>
+                <div class="bg-red-50 p-6 rounded-lg border-2 border-red-200">
+                    <p class="text-lg text-red-800 font-bold">Needs Review</p>
+                    <p id="learning-score" class="text-5xl font-extrabold text-red-600">0</p>
+                </div>
+            </div>
+
+            <p class="text-lg text-gray-600 mb-8 max-w-lg mx-auto">Download your personalized understanding check report to review the concepts you missed.</p>
+
+            <button onclick="downloadWordReport()" class="magoosh-btn bg-blue-600 hover:bg-blue-700 text-white py-4 px-8 rounded-lg text-xl shadow w-full sm:w-auto">
+                📥 Download Study Report (.doc)
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // --- FLASHCARD DATA (Exactly 30) ---
+        const flashcardsData = [
+            { front: "What is a Scientific Theory?", back: "An explanation of observations or events that is based on knowledge gained from many observations and investigations." },
+            { front: "What is a Scientific Law?", back: "A rule that describes a repeatable pattern in nature. It states that an event WILL occur." },
+            { front: "What is Critical Thinking?", back: "Comparing what you already know with the information you are given in order to decide whether you agree with it." },
+            { front: "What is Bias?", back: "Intentional or unintentional prejudice toward a specific outcome in a scientific investigation." },
+            { front: "What is Sampling?", back: "A method of data collection that involves studying small, random amounts of something to learn about the larger whole." },
+            { front: "What is a Blind Study?", back: "A procedure where the investigator, subject, or both do not know which item they are testing, reducing personal bias." },
+            { front: "What is Repetition?", back: "Getting the same results by conducting an investigation again; helps prove the original test was not flawed." },
+            { front: "Does a Scientific Theory develop from just one hypothesis?", back: "No, a scientific theory develops from MANY hypotheses that are connected by a common idea." },
+            { front: "Does a Scientific Law explain WHY something happens?", back: "No. A scientific law only states THAT a pattern will happen, not how or why." },
+            { front: "Name three examples of Scientific Theories.", back: "1. The Big Bang Theory<br>2. Human Evolution<br>3. Continental Drift (Pangea)" },
+            { front: "What does the Kinetic Molecular Theory explain?", back: "It explains that particles that make up a gas move in constant, random motions in straight lines until they collide." },
+            { front: "What is an 'elastic collision' in gas particles?", back: "A collision in which no kinetic energy is lost, meaning energy is conserved among the particles." },
+            { front: "Name two examples of Scientific Laws.", back: "1. Ohm's Law (Voltage, Current, Resistance)<br>2. Laws of Motion (Thrust, Weight, Net Force)" },
+            { front: "What does the Law of Conservation of Energy state?", back: "Energy is neither created nor destroyed in a chemical reaction or physical change." },
+            { front: "What are the 5 skills needed for evaluating scientific information?", back: "1. Analysis<br>2. Communication<br>3. Creativity<br>4. Problem-Solving<br>5. Open-Mindedness" },
+            { front: "Give a real-world example of Bias.", back: "Assuming a $2.00 piece of toast tastes better than a $0.50 piece of toast just because it is more expensive." },
+            { front: "Can a Scientific Theory ever become a Scientific Law?", back: "No. A theory will NEVER become a law." },
+            { front: "Can a Scientific Theory be changed?", back: "Yes. If new information does not support a theory, it will be modified or rejected." },
+            { front: "Can a Scientific Law be changed?", back: "Yes. A law stands true UNTIL an observation is made that does not follow the law." },
+            { front: "What do Scientific Theories and Laws have in common?", back: "BOTH are based on repeated observations and investigations, and both can be rejected or modified." },
+            { front: "What types of questions CANNOT be answered scientifically?", back: "Questions about personal opinions, values, beliefs, and feelings." },
+            { front: "Why are ethics important in science?", back: "Ethics ensure proper moral conduct, which is especially important when using living things during investigations." },
+            { front: "Why do scientists follow safety procedures?", back: "To ensure safety for themselves and others when they conduct investigations in a laboratory." },
+            { front: "Which is usually more complex: A Theory or a Law?", back: "A Scientific Theory is usually more complex and contains many well-supported hypotheses." },
+            { front: "Which usually contains one well-supported hypothesis: A Theory or a Law?", back: "A Scientific Law." },
+            { front: "What makes a good scientific sample?", back: "A sample should be a RANDOM representation of the whole." },
+            { front: "Why is it important to recognize your own bias?", back: "So you can remain unbiased during investigations and prevent prejudice from ruining the results." },
+            { front: "What happens if you get different results during repetition?", back: "It means the original investigation was probably flawed." },
+            { front: "What does 'evaluating information in media' require?", back: "Being skeptical, identifying facts vs. opinions, and thinking critically." },
+            { front: "According to the Law of Conservation of Energy, what happens to the total energy of particles before and after collisions?", back: "The total energy remains the same." }
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentIndex = 0;
+        let isCardFlipped = false;
+        let studentName = "";
+        let timerSeconds = 600; // 10 minutes
+        let timerInterval;
+        let userResults = []; // Stores { cardData, knewIt: boolean }
+
+        // --- DOM ELEMENTS ---
+        const timerDisplay = document.getElementById('timer-display');
+        const introScreen = document.getElementById('intro-screen');
+        const flashcardScreen = document.getElementById('flashcard-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const nameInput = document.getElementById('student-name');
+        const nameError = document.getElementById('name-error');
+        const cardInner = document.getElementById('card-inner');
+        const cardFrontText = document.getElementById('card-front-text');
+        const cardBackText = document.getElementById('card-back-text');
+        const actionButtons = document.getElementById('action-buttons');
+        const progressFill = document.getElementById('progress-fill');
+        const cardCounter = document.getElementById('card-counter');
+        const masteryCounter = document.getElementById('mastery-counter');
+
+        // --- START LOGIC ---
+        function startFlashcards() {
+            studentName = nameInput.value.trim();
+            if (!studentName) {
+                nameError.classList.remove('hidden');
+                nameInput.focus();
+                return;
+            }
+            nameError.classList.add('hidden');
+            
+            // Setup Array
+            userResults = [];
+            currentIndex = 0;
+            
+            // UI transitions
+            introScreen.classList.add('hidden');
+            timerDisplay.classList.remove('hidden');
+            flashcardScreen.classList.remove('hidden');
+            flashcardScreen.classList.add('flex');
+            
+            loadCard();
+            startTimer();
+        }
+
+        // --- TIMER LOGIC ---
+        function startTimer() {
+            updateTimerUI(timerSeconds);
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerUI(timerSeconds);
+                
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time's up! Let's see your results.");
+                    endSession();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `⏱️ ${m}:${s}`;
+            if (seconds <= 60) {
+                timerDisplay.classList.add('text-red-600', 'bg-red-100');
+                timerDisplay.classList.remove('text-gray-700', 'bg-gray-100');
+            }
+        }
+
+        // --- FLASHCARD LOGIC ---
+        function loadCard() {
+            if (currentIndex >= flashcardsData.length) {
+                endSession();
+                return;
+            }
+
+            const card = flashcardsData[currentIndex];
+            cardFrontText.innerHTML = card.front;
+            cardBackText.innerHTML = card.back;
+            
+            // Reset state
+            isCardFlipped = false;
+            cardInner.classList.remove('is-flipped');
+            actionButtons.classList.add('opacity-0', 'pointer-events-none');
+            
+            updateProgressUI();
+        }
+
+        function flipCard() {
+            if (!isCardFlipped) {
+                isCardFlipped = true;
+                cardInner.classList.add('is-flipped');
+                // Show action buttons after flipping
+                setTimeout(() => {
+                    actionButtons.classList.remove('opacity-0', 'pointer-events-none');
+                }, 300); // Wait for animation
+            }
+        }
+
+        function markCard(knewIt, event) {
+            event.stopPropagation(); // Prevent clicking the card behind the button
+            
+            userResults.push({
+                front: flashcardsData[currentIndex].front,
+                back: flashcardsData[currentIndex].back,
+                knewIt: knewIt
+            });
+
+            currentIndex++;
+            
+            // Animate card out and load next
+            cardInner.style.transform = 'rotateY(180deg) scale(0.95)';
+            cardInner.style.opacity = '0';
+            
+            setTimeout(() => {
+                cardInner.style.transition = 'none'; // disable transition for instant reset
+                loadCard();
+                cardInner.style.transform = '';
+                cardInner.style.opacity = '1';
+                
+                setTimeout(() => {
+                    cardInner.style.transition = 'transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1)';
+                }, 50);
+            }, 200);
+        }
+
+        function updateProgressUI() {
+            cardCounter.textContent = `Card ${currentIndex + 1} of ${flashcardsData.length}`;
+            const percent = (currentIndex / flashcardsData.length) * 100;
+            progressFill.style.width = `${percent}%`;
+            
+            const mastered = userResults.filter(r => r.knewIt).length;
+            masteryCounter.textContent = `Mastered: ${mastered}`;
+        }
+
+        // --- END & REPORT LOGIC ---
+        function endSession() {
+            clearInterval(timerInterval);
+            timerDisplay.classList.add('hidden');
+            flashcardScreen.classList.remove('flex');
+            flashcardScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const mastered = userResults.filter(r => r.knewIt).length;
+            const learning = userResults.length - mastered;
+
+            document.getElementById('display-name').textContent = studentName;
+            document.getElementById('mastered-score').textContent = mastered;
+            document.getElementById('learning-score').textContent = learning;
+        }
+
+        function downloadWordReport() {
+            const dateStr = new Date().toLocaleDateString();
+            
+            let tableRows = "";
+            userResults.forEach((res, i) => {
+                const statusColor = res.knewIt ? 'green' : 'red';
+                const statusText = res.knewIt ? 'Mastered' : 'Needs Review';
+                
+                tableRows += `
+                    <tr>
+                        <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif;">${res.front}</td>
+                        <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif;">${res.back}</td>
+                        <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif; color: ${statusColor}; font-weight: bold;">${statusText}</td>
+                    </tr>
+                `;
+            });
+
+            // Handle unreviewed cards if timer ran out
+            if (userResults.length < flashcardsData.length) {
+                for (let i = userResults.length; i < flashcardsData.length; i++) {
+                    tableRows += `
+                        <tr>
+                            <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif; color: gray;">${flashcardsData[i].front}</td>
+                            <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif; color: gray;">${flashcardsData[i].back}</td>
+                            <td style="padding:10px; border: 1px solid #ddd; font-family:'Times New Roman', serif; color: gray; font-style: italic;">Not Reached</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            const htmlContent = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <title>Flashcard Study Report</title>
+                <style>
+                    body { font-family: "Times New Roman", Times, serif; }
+                    h1 { color: #4338ca; text-align: center; }
+                    .header-info { margin-bottom: 20px; font-size: 14pt; }
+                    table { border-collapse: collapse; width: 100%; }
+                    th { background-color: #4f46e5; color: white; padding: 12px; text-align: left; }
+                </style>
+            </head>
+            <body>
+                <h1>Understanding Check: Flashcard Report</h1>
+                <hr>
+                <div class="header-info">
+                    <p><strong>Module:</strong> 1, Lesson 3: Scientific Process and Inquiry</p>
+                    <p><strong>Student Name:</strong> ${studentName}</p>
+                    <p><strong>Date:</strong> ${dateStr}</p>
+                    <p><strong>Mastery Score:</strong> ${userResults.filter(r => r.knewIt).length} out of ${flashcardsData.length}</p>
+                </div>
+                <br>
+                <h2>Concept Breakdown</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="35%">Concept / Question</th>
+                            <th width="50%">Definition / Answer</th>
+                            <th width="15%">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableRows}
+                    </tbody>
+                </table>
+            </body>
+            </html>
+            `;
+
+            const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Flashcards_${studentName.replace(/\s+/g, '_')}.doc`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
